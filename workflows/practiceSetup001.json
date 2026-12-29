@@ -1,0 +1,256 @@
+{
+  "id": "practiceSetup001",
+  "name": "Practice 0: set up tables (run once)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n4",
+      "name": "Run once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n5",
+      "name": "Called by run everything",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n1",
+      "name": "Create practice_leads",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "practice_leads",
+        "columns": {
+          "column": [
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "email_valid",
+              "type": "boolean"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "company",
+              "type": "string"
+            },
+            {
+              "name": "role",
+              "type": "string"
+            },
+            {
+              "name": "team_size",
+              "type": "number"
+            },
+            {
+              "name": "source",
+              "type": "string"
+            },
+            {
+              "name": "message",
+              "type": "string"
+            },
+            {
+              "name": "marketing_ok",
+              "type": "boolean"
+            },
+            {
+              "name": "score",
+              "type": "number"
+            },
+            {
+              "name": "tier",
+              "type": "string"
+            },
+            {
+              "name": "reason",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Create practice_customers",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "practice_customers",
+        "columns": {
+          "column": [
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "company",
+              "type": "string"
+            },
+            {
+              "name": "plan",
+              "type": "string"
+            },
+            {
+              "name": "day",
+              "type": "number"
+            },
+            {
+              "name": "steps_done",
+              "type": "number"
+            },
+            {
+              "name": "next_step",
+              "type": "string"
+            },
+            {
+              "name": "state",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Create practice_outbox",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "practice_outbox",
+        "columns": {
+          "column": [
+            {
+              "name": "message_id",
+              "type": "string"
+            },
+            {
+              "name": "kind",
+              "type": "string"
+            },
+            {
+              "name": "recipient",
+              "type": "string"
+            },
+            {
+              "name": "send_on",
+              "type": "string"
+            },
+            {
+              "name": "subject",
+              "type": "string"
+            },
+            {
+              "name": "body",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run once": {
+      "main": [
+        [
+          {
+            "node": "Create practice_leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by run everything": {
+      "main": [
+        [
+          {
+            "node": "Create practice_leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create practice_leads": {
+      "main": [
+        [
+          {
+            "node": "Create practice_customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create practice_customers": {
+      "main": [
+        [
+          {
+            "node": "Create practice_outbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos",
+    "errorWorkflow": "practiceFailed01"
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "id": "practiceFailed01",
+  "name": "Practice 5: failure alert",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n57",
+      "name": "Note 57",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ],
+      "parameters": {
+        "content": "## If any practice workflow breaks\nThis writes a task to the practice_outbox table saying what failed and why. n8n uses it for automatic runs, not when you click Execute yourself.",
+        "width": 800,
+        "height": 420,
+        "color": 7
+      }
+    },
+    {
+      "id": "n58",
+      "name": "When something fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n59",
+      "name": "Write the alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        60
+      ],
+      "parameters": {
+        "jsCode": "// One row for the team saying what failed and where. In the real version this also goes to team chat or email.\nreturn $input.all().map(({ json: j }) => {\n  const e = j.execution || {}, w = j.workflow || {};\n  return { json: { message_id: `failure|${w.id || 'unknown'}|${e.id || Date.now()}`, kind: 'Failure alert', recipient: 'Automation owner', send_on: new Date().toISOString().slice(0, 10),\n    subject: `\"${w.name || 'A workflow'}\" failed`, body: `Step: ${e.lastNodeExecuted || 'unknown'}\\nReason: ${(e.error && e.error.message) || (j.trigger && j.trigger.error && j.trigger.error.message) || 'unknown'}\\nRun number: ${e.id || 'unknown'}`, status: 'To do' } };\n});\n"
+      }
+    },
+    {
+      "id": "n60",
+      "name": "Save the alert",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        60
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_outbox"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When something fails": {
+      "main": [
+        [
+          {
+            "node": "Write the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the alert": {
+      "main": [
+        [
+          {
+            "node": "Save the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos"
+  }
+}

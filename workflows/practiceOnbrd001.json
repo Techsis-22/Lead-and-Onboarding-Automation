@@ -1,0 +1,293 @@
+{
+  "id": "practiceOnbrd001",
+  "name": "Practice 2: customer onboarding",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n25",
+      "name": "Note 25",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -160
+      ],
+      "parameters": {
+        "content": "## 1. Who are we checking?\nMade-up customers at different stages, or a new trial handed over from the lead workflow.",
+        "width": 480,
+        "height": 560,
+        "color": 7
+      }
+    },
+    {
+      "id": "n26",
+      "name": "Note 26",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -160
+      ],
+      "parameters": {
+        "content": "## 2. Decide what each one needs\nNew, on track, stuck, needs a person, or finished. **The setup steps are made up until the client confirms theirs.**",
+        "width": 500,
+        "height": 560,
+        "color": 5
+      }
+    },
+    {
+      "id": "n27",
+      "name": "Note 27",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -160
+      ],
+      "parameters": {
+        "content": "## 3. Write the message\nWelcome, next step, help or an alert to the team, saved in practice_outbox. **Nothing is sent.**",
+        "width": 760,
+        "height": 560,
+        "color": 7
+      }
+    },
+    {
+      "id": "n28",
+      "name": "Run practice check",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n29",
+      "name": "Made-up customers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Made-up customers at different points. day = days since sign-up, steps_done = setup steps finished.\nconst C = (name, email, company, plan, day, steps_done) => ({ json: { name, email, company, plan, day, steps_done } });\nreturn [\n  C('Grace Hill', 'grace@hillside.example.com', 'Hillside Clinic', 'Standard', 0, 0),\n  C('Hugo Park', 'hugo@parkline.example.com', 'Parkline', 'Standard', 1, 1),\n  C('Ines Moor', 'ines@moorgate.example.com', 'Moorgate Foods', 'Standard', 3, 1),\n  C('Jonah Webb', 'jonah@webbworks.example.com', 'Webbworks', 'Standard', 8, 2),\n  C('Kira Snow', 'kira@snowfield.example.com', 'Snowfield Group', 'Premium', 3, 0),\n  C('Leo Marsh', 'leo@marshmedia.example.com', 'Marsh Media', 'Standard', 5, 4),\n];\n"
+      }
+    },
+    {
+      "id": "n30",
+      "name": "From lead workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n31",
+      "name": "Check progress",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Decide what each customer needs today. Steps and days are made up until the client confirms theirs.\nconst STEPS = ['Create your first project', 'Import your data', 'Invite your team', 'Set up your first weekly report'];\nconst EXPECTED = day => day >= 7 ? 4 : day >= 3 ? 2 : day >= 1 ? 1 : 0;   // steps we hope to see by day 1, 3 and 7\nreturn $input.all().map(({ json: j }) => {\n  const day = Math.max(0, Number(j.day) || 0);\n  const done = Math.min(STEPS.length, Math.max(0, Number(j.steps_done) || 0));\n  const plan = String(j.plan || 'Standard');\n  const behind = EXPECTED(day) - done;\n  let state;\n  if (done === STEPS.length) state = 'finished';\n  else if (day === 0) state = 'new';\n  else if (behind <= 0) state = 'on track';\n  else if (day >= 7 || /premium/i.test(plan)) state = 'needs a person';\n  else state = 'stuck';\n  return { json: { email: String(j.email).trim().toLowerCase(), name: String(j.name || '').trim(), company: String(j.company || '').trim(),\n    plan, day, steps_done: done, next_step: STEPS[done] || 'All done', state } };\n});\n"
+      }
+    },
+    {
+      "id": "n32",
+      "name": "Save customer",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_customers"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n33",
+      "name": "Write messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Turn each customer's state into rows for the practice outbox. NOTHING IS SENT from here.\nconst today = new Date().toISOString().slice(0, 10);\nconst TIPS = {\n  'Create your first project': 'Start from a template: it takes about two minutes.',\n  'Import your data': 'Export your spreadsheet as a CSV file, then choose Import. We can do it with you if you like.',\n  'Invite your team': 'Invite just one colleague first. You can add the rest later.',\n  'Set up your first weekly report': 'Pick the ready-made weekly report and choose who receives it.',\n};\nconst out = [];\nfor (const { json: j } of $input.all()) {\n  const first = j.name.split(' ')[0] || 'there';\n  const row = (kind, recipient, subject, body, status = 'Practice only, not sent') => out.push({ json: {\n    message_id: `customer|${j.email}|${kind}|${j.steps_done}`, kind, recipient, send_on: today, subject, body, status } });\n  const sign = '\\n\\nThe SampleApp team';\n  if (j.state === 'new') {\n    row('Welcome', j.email, 'Welcome to SampleApp: one thing to do first', `Hi ${first},\\n\\nWelcome aboard. Your first step: ${j.next_step.toLowerCase()}. ${TIPS[j.next_step] || ''}${sign}`);\n    row('Team task', 'Onboarding team', `New customer: ${j.company || j.name} (${j.plan})`, 'Check the account is set up and note their main goal.', 'To do');\n  } else if (j.state === 'on track') {\n    row('Next step', j.email, `Nice work. Next: ${j.next_step.toLowerCase()}`, `Hi ${first},\\n\\nYou've finished ${j.steps_done} of 4 steps. ${TIPS[j.next_step] || ''}${sign}`);\n  } else if (j.state === 'stuck') {\n    row('Help', j.email, `Need a hand? ${j.next_step}`, `Hi ${first},\\n\\nThis step can be fiddly, so here is a tip. ${TIPS[j.next_step] || ''}${sign}`);\n  } else if (j.state === 'needs a person') {\n    row('Team alert', 'Onboarding team', `Call ${j.name} at ${j.company}: stuck on \"${j.next_step}\"`, `${j.plan} plan, day ${j.day}, ${j.steps_done} of 4 steps done.`, 'To do');\n  } else if (j.state === 'finished') {\n    row('Feedback request', j.email, \"You're all set up. How did it go?\", `Hi ${first},\\n\\nYou've finished setup. What was the hardest part? Just reply to this email.${sign}`);\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "n34",
+      "name": "Not already written",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1240,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_outbox"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "message_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.message_id }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n35",
+      "name": "Save to outbox",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1480,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_outbox"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Run practice check": {
+      "main": [
+        [
+          {
+            "node": "Made-up customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Made-up customers": {
+      "main": [
+        [
+          {
+            "node": "Check progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From lead workflow": {
+      "main": [
+        [
+          {
+            "node": "Check progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check progress": {
+      "main": [
+        [
+          {
+            "node": "Save customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save customer": {
+      "main": [
+        [
+          {
+            "node": "Write messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write messages": {
+      "main": [
+        [
+          {
+            "node": "Not already written",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not already written": {
+      "main": [
+        [
+          {
+            "node": "Save to outbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos",
+    "errorWorkflow": "practiceFailed01"
+  }
+}

@@ -1,0 +1,5 @@
+start-n8n.cmd
+node_modules/
+.env
+*.sqlite
+*.log

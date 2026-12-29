@@ -1,0 +1,208 @@
+{
+  "id": "practiceRunAll01",
+  "name": "Practice: run everything",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n36",
+      "name": "Note 36",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ],
+      "parameters": {
+        "content": "## One click runs the whole practice\nTables, then leads, then onboarding. Safe to run again: nobody gets a message twice. **Nothing is sent.** Results are in Data tables.",
+        "width": 1260,
+        "height": 540,
+        "color": 7
+      }
+    },
+    {
+      "id": "n37",
+      "name": "Run everything",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n38",
+      "name": "Run from this PC",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        160
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "practice-run-everything",
+        "responseMode": "lastNode",
+        "responseData": "noData",
+        "options": {}
+      },
+      "webhookId": "practice-run-everything"
+    },
+    {
+      "id": "n39",
+      "name": "Set up tables",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        80
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "practiceSetup001",
+          "cachedResultName": "Practice 0: set up tables (run once)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n40",
+      "name": "Lead generation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        80
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "practiceLeads001",
+          "cachedResultName": "Practice 1: lead generation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n41",
+      "name": "Made-up customers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        80
+      ],
+      "parameters": {
+        "jsCode": "// Made-up customers at different points. day = days since sign-up, steps_done = setup steps finished.\nconst C = (name, email, company, plan, day, steps_done) => ({ json: { name, email, company, plan, day, steps_done } });\nreturn [\n  C('Grace Hill', 'grace@hillside.example.com', 'Hillside Clinic', 'Standard', 0, 0),\n  C('Hugo Park', 'hugo@parkline.example.com', 'Parkline', 'Standard', 1, 1),\n  C('Ines Moor', 'ines@moorgate.example.com', 'Moorgate Foods', 'Standard', 3, 1),\n  C('Jonah Webb', 'jonah@webbworks.example.com', 'Webbworks', 'Standard', 8, 2),\n  C('Kira Snow', 'kira@snowfield.example.com', 'Snowfield Group', 'Premium', 3, 0),\n  C('Leo Marsh', 'leo@marshmedia.example.com', 'Marsh Media', 'Standard', 5, 4),\n];\n"
+      }
+    },
+    {
+      "id": "n42",
+      "name": "Customer onboarding",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        980,
+        80
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "practiceOnbrd001",
+          "cachedResultName": "Practice 2: customer onboarding"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Run everything": {
+      "main": [
+        [
+          {
+            "node": "Set up tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run from this PC": {
+      "main": [
+        [
+          {
+            "node": "Set up tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set up tables": {
+      "main": [
+        [
+          {
+            "node": "Lead generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead generation": {
+      "main": [
+        [
+          {
+            "node": "Made-up customers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Made-up customers": {
+      "main": [
+        [
+          {
+            "node": "Customer onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos",
+    "errorWorkflow": "practiceFailed01"
+  }
+}

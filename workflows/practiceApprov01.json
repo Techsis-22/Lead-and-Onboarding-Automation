@@ -1,0 +1,355 @@
+{
+  "id": "practiceApprov01",
+  "name": "Practice 3: approve replies",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n43",
+      "name": "Note 43",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ],
+      "parameters": {
+        "content": "## A person approves every sales reply\nOpen the form, read the draft, change it if you like, then approve or reject it. One draft at a time, oldest first. **Approved replies are only marked as approved. Nothing is sent.**",
+        "width": 1500,
+        "height": 620,
+        "color": 7
+      }
+    },
+    {
+      "id": "n44",
+      "name": "Review form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {
+        "formTitle": "Review reply drafts (practice)",
+        "formDescription": "Shows the oldest reply that is waiting for approval.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Your name",
+              "fieldName": "reviewer",
+              "fieldType": "text",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "buttonLabel": "Show me the next draft",
+          "path": "practice-approve"
+        }
+      },
+      "webhookId": "practice-approve"
+    },
+    {
+      "id": "n45",
+      "name": "Oldest waiting draft",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_outbox"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "Waiting for approval"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1,
+        "orderBy": true,
+        "orderByColumn": "createdAt",
+        "orderByDirection": "ASC"
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n46",
+      "name": "Anything waiting?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.message_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n47",
+      "name": "Show the draft",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "operation": "page",
+        "defineForm": "fields",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Subject",
+              "fieldName": "subject",
+              "fieldType": "text",
+              "requiredField": true,
+              "defaultValue": "={{ $json.subject }}"
+            },
+            {
+              "fieldLabel": "Reply",
+              "fieldName": "body",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "defaultValue": "={{ $json.body }}"
+            },
+            {
+              "fieldLabel": "Decision",
+              "fieldName": "decision",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Reject"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "formTitle": "=Reply to {{ $json.recipient }}",
+          "formDescription": "Read it, change anything you like, then decide.",
+          "buttonLabel": "Save my decision"
+        }
+      },
+      "webhookId": "practice-approve-draft"
+    },
+    {
+      "id": "n48",
+      "name": "Save the decision",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_outbox"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "message_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Oldest waiting draft').item.json.message_id }}"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "Waiting for approval"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "subject": "={{ $json.subject }}",
+            "body": "={{ $json.body }}",
+            "status": "={{ ($json.decision === 'Approve' ? 'Approved by ' : 'Rejected by ') + $('Review form').item.json.reviewer + ' (practice, not sent)' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "n49",
+      "name": "Decision saved",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Saved",
+        "completionMessage": "Your decision is saved. Nothing was sent: this is practice. Open the form again for the next draft.",
+        "options": {}
+      },
+      "webhookId": "practice-approve-decision-saved"
+    },
+    {
+      "id": "n50",
+      "name": "Nothing waiting",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        220
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "All done",
+        "completionMessage": "There are no replies waiting for approval.",
+        "options": {}
+      },
+      "webhookId": "practice-approve-nothing-waiting"
+    }
+  ],
+  "connections": {
+    "Review form": {
+      "main": [
+        [
+          {
+            "node": "Oldest waiting draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oldest waiting draft": {
+      "main": [
+        [
+          {
+            "node": "Anything waiting?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything waiting?": {
+      "main": [
+        [
+          {
+            "node": "Show the draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing waiting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Show the draft": {
+      "main": [
+        [
+          {
+            "node": "Save the decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the decision": {
+      "main": [
+        [
+          {
+            "node": "Decision saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos",
+    "errorWorkflow": "practiceFailed01"
+  }
+}

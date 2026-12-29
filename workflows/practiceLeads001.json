@@ -1,0 +1,599 @@
+{
+  "id": "practiceLeads001",
+  "name": "Practice 1: lead generation",
+  "active": false,
+  "nodes": [
+    {
+      "id": "n6",
+      "name": "Note 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -160
+      ],
+      "parameters": {
+        "content": "## 1. A lead arrives\nRun the made-up batch, or fill in the form yourself.",
+        "width": 480,
+        "height": 760,
+        "color": 7
+      }
+    },
+    {
+      "id": "n7",
+      "name": "Note 7",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -160
+      ],
+      "parameters": {
+        "content": "## 2. Tidy and score\nRepeats are dropped. **The score is a stand-in with fixed rules: no AI yet, no cost.**",
+        "width": 900,
+        "height": 760,
+        "color": 5
+      }
+    },
+    {
+      "id": "n8",
+      "name": "Note 8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        -160
+      ],
+      "parameters": {
+        "content": "## 3. Save and write messages\nEverything lands in the practice_outbox table. **Nothing is sent.** Replies to strong leads wait for a person to approve.",
+        "width": 920,
+        "height": 340,
+        "color": 7
+      }
+    },
+    {
+      "id": "n9",
+      "name": "Note 9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        200
+      ],
+      "parameters": {
+        "content": "## 4. Hand over\nTrial sign-ups go straight to onboarding.",
+        "width": 920,
+        "height": 260,
+        "color": 4
+      }
+    },
+    {
+      "id": "n10",
+      "name": "Run practice batch",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "n11",
+      "name": "Called by run everything",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        420
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "n12",
+      "name": "Made-up leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Made-up people. example.com addresses can never reach a real inbox.\nconst L = (name, email, company, role, team_size, source, message, marketing_ok) =>\n  ({ json: { name, email, company, role, team_size, source, message, marketing_ok } });\nreturn [\n  L('Amara Cole', 'amara@northpeak.example.com', 'Northpeak Studio', 'Head of Operations', 45, 'Demo request', 'We want to move off spreadsheets this month. Can we see a demo and pricing?', true),\n  L('  ben ortiz ', ' BEN@Fernway.example.com ', 'Fernway Logistics', 'Founder', 120, 'Trial sign-up', 'Starting a trial with my team, need help with import.', true),\n  L('Chen Wu', 'chen@brightdesk.example.com', 'Brightdesk', 'Project Manager', 12, 'Website form', 'Looking at options for next quarter.', true),\n  L('Dana Reid', 'dana@smallbatch.example.com', 'Small Batch Co', 'Manager', 8, 'Website form', 'Does it work with our calendar?', false),\n  L('Eli Stone', 'eli@studentmail.example.com', '', 'Student', 1, 'Newsletter', 'Just curious.', true),\n  L('Rank Boosters', 'sales@rankboosters.example.com', 'Rank Boosters', 'Director', 30, 'Website form', 'We offer SEO services and backlinks. Get a demo of our packages!', false),\n  L('Amara Cole', 'Amara@northpeak.example.com', 'Northpeak Studio', 'Head of Operations', 45, 'Website form', 'Sending this again in case it did not go through.', true),\n  L('Femi Lake', 'femi.example.com', 'Lakehouse Ltd', 'Owner', 25, 'Demo request', 'Please call me about a demo.', true),\n];\n"
+      }
+    },
+    {
+      "id": "n13",
+      "name": "Lead form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "formTitle": "Talk to SampleApp (practice)",
+        "formDescription": "Practice form. Please use made-up details.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Your name",
+              "fieldName": "name",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Work email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company",
+              "fieldName": "company",
+              "fieldType": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Your role",
+              "fieldName": "role",
+              "fieldType": "text",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Team size",
+              "fieldName": "team_size",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What would you like?",
+              "fieldName": "source",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Demo request"
+                  },
+                  {
+                    "option": "Trial sign-up"
+                  },
+                  {
+                    "option": "Website form"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "How can we help?",
+              "fieldName": "message",
+              "fieldType": "textarea",
+              "requiredField": false
+            },
+            {
+              "fieldLabel": "Can we email you tips and news?",
+              "fieldName": "marketing_ok",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "No"
+                  },
+                  {
+                    "option": "Yes"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "practice-lead-form"
+    },
+    {
+      "id": "n14",
+      "name": "Form to lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        220
+      ],
+      "parameters": {
+        "jsCode": "// The form uses friendly labels; give the fields the names the other steps expect.\nconst pick = (j, a, b) => j[a] ?? j[b] ?? '';\nreturn $input.all().map(({ json: j }) => ({ json: {\n  name: pick(j, 'name', 'Your name'), email: pick(j, 'email', 'Work email'), company: pick(j, 'company', 'Company'),\n  role: pick(j, 'role', 'Your role'), team_size: pick(j, 'team_size', 'Team size'), source: pick(j, 'source', 'What would you like?'),\n  message: pick(j, 'message', 'How can we help?'), marketing_ok: pick(j, 'marketing_ok', 'Can we email you tips and news?') } }));\n"
+      }
+    },
+    {
+      "id": "n15",
+      "name": "Tidy and drop repeats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Tidy each lead, mark broken ones for a person to check, and drop repeats in this batch.\nconst text = v => String(v ?? '').replace(/\\s+/g, ' ').trim();\nconst yes = v => v === true || /^(yes|true)/i.test(text(Array.isArray(v) ? v[0] : v));\nconst seen = new Set();\nconst out = [];\nfor (const { json: j } of $input.all()) {\n  const email = text(j.email).toLowerCase();\n  const valid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);\n  const name = text(j.name).split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');\n  const key = email || name.toLowerCase();\n  if (!key || seen.has(key)) continue;\n  seen.add(key);\n  out.push({ json: {\n    email: key, email_valid: valid, name, company: text(j.company), role: text(j.role),\n    team_size: Math.max(0, Math.round(Number(j.team_size) || 0)),\n    source: text(j.source), message: text(j.message).slice(0, 2000), marketing_ok: yes(j.marketing_ok),\n  } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "n16",
+      "name": "Only new leads",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_leads"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n17",
+      "name": "Score lead (AI stand-in)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// PRACTICE STAND-IN FOR THE AI STEP. Fixed rules, no AI, no cost.\n// The real version swaps this for an AI model that returns the same three fields: score, tier, reason.\nreturn $input.all().map(({ json: j }) => {\n  const why = [];\n  let score = 0;\n  const add = (n, r) => { score += n; why.push(`${r} (${n > 0 ? '+' : ''}${n})`); };\n  const msg = j.message.toLowerCase();\n  const selling = /\\b(seo services|backlinks|our packages|we offer)\\b/.test(msg);\n\n  if (j.team_size >= 20 && j.team_size <= 500) add(35, `team of ${j.team_size} is the ideal size`);\n  else if (j.team_size > 500) add(25, `large team of ${j.team_size}`);\n  else if (j.team_size >= 5) add(20, `small team of ${j.team_size}`);\n  if (/\\b(founder|owner|head|director|chief|ceo|coo|cto|vp)\\b/i.test(j.role)) add(25, `${j.role} can decide`);\n  else if (/\\b(manager|lead)\\b/i.test(j.role)) add(15, `${j.role} can influence`);\n  if (/demo/i.test(j.source)) add(25, 'asked for a demo');\n  else if (/trial/i.test(j.source)) add(25, 'started a trial');\n  else if (/website/i.test(j.source)) add(10, 'used the website form');\n  if (/\\b(pricing|price|demo|this month|move off|import)\\b/.test(msg)) add(15, 'message shows intent to buy');\n\n  let tier = score >= 70 ? 'strong' : score >= 35 ? 'medium' : 'weak';\n  if (selling) { score = 0; tier = 'weak'; why.length = 0; why.push('is trying to sell to us, not buy'); }\n  if (!j.email_valid) { tier = 'check'; why.unshift('email address looks wrong, a person should check it'); }\n  return { json: { ...j, score, tier, reason: why.join('; ') || 'no signs of a fit yet' } };\n});\n"
+      }
+    },
+    {
+      "id": "n18",
+      "name": "Save lead",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n19",
+      "name": "Write messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1420,
+        20
+      ],
+      "parameters": {
+        "jsCode": "// Turn each scored lead into rows for the practice outbox. NOTHING IS SENT from here.\nconst plus = d => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);\nconst out = [];\nfor (const { json: j } of $input.all()) {\n  const first = j.name.split(' ')[0] || 'there';\n  const row = (kind, day, recipient, subject, body, status) => out.push({ json: {\n    message_id: `lead|${j.email}|${kind}`, kind, recipient, send_on: plus(day), subject, body, status } });\n  if (j.tier === 'strong') {\n    row('Sales alert', 0, 'Sales team', `Strong lead: ${j.name}, ${j.company || 'no company given'} (${j.score})`,\n      `Why: ${j.reason}\\nThey wrote: \"${j.message}\"`, 'Practice only, not sent');\n    row('Reply draft', 0, j.email, `Your question about SampleApp`,\n      `Hi ${first},\\n\\nThanks for getting in touch${j.company ? ` about ${j.company}` : ''}. I'd love to understand what you need and show you how SampleApp could help your team of ${j.team_size}.\\n\\nWould a 20 minute call this week suit you?\\n\\nThe SampleApp team`,\n      'Waiting for approval');\n  } else if (j.tier === 'medium' && j.marketing_ok) {\n    const foot = '\\n\\nThe SampleApp team\\n\\nUnsubscribe: [link added in the real version]';\n    row('Follow-up 1', 0, j.email, 'Thanks for looking at SampleApp', `Hi ${first},\\n\\nHere is a two minute tour of how teams like yours use SampleApp.${foot}`, 'Practice only, not sent');\n    row('Follow-up 2', 3, j.email, 'How one small team saved a day a week', `Hi ${first},\\n\\n[A real customer story goes here, supplied by the client.]${foot}`, 'Practice only, not sent');\n    row('Follow-up 3', 7, j.email, 'Shall we show you around?', `Hi ${first},\\n\\nIf SampleApp looks useful, reply to this email and we'll set up a short demo.${foot}`, 'Practice only, not sent');\n  } else if (j.tier === 'medium') {\n    row('Team task', 0, 'Sales team', `Answer ${j.name} by hand`, `They asked: \"${j.message}\"\\nThey did not agree to marketing emails, so no follow-up series was started.`, 'To do');\n  } else if (j.tier === 'check') {\n    row('Team task', 0, 'Sales team', `Check contact details for ${j.name}`, `\"${j.email}\" does not look like an email address. They wrote: \"${j.message}\"`, 'To do');\n  }\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "n20",
+      "name": "Not already written",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1660,
+        20
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_outbox"
+        },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "message_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.message_id }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n21",
+      "name": "Save to outbox",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1900,
+        20
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "practice_outbox"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n22",
+      "name": "Started a trial?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1420,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.source }}",
+              "rightValue": "trial",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.email_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n23",
+      "name": "Lead becomes customer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// A lead who started a trial becomes a day 0 customer.\nreturn $input.all().map(({ json: j }) => ({ json: { name: j.name, email: j.email, company: j.company, plan: 'Trial', day: 0, steps_done: 0 } }));\n"
+      }
+    },
+    {
+      "id": "n24",
+      "name": "Start onboarding",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1900,
+        300
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "practiceOnbrd001",
+          "cachedResultName": "Practice 2: customer onboarding"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run practice batch": {
+      "main": [
+        [
+          {
+            "node": "Made-up leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by run everything": {
+      "main": [
+        [
+          {
+            "node": "Made-up leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Made-up leads": {
+      "main": [
+        [
+          {
+            "node": "Tidy and drop repeats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead form": {
+      "main": [
+        [
+          {
+            "node": "Form to lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form to lead": {
+      "main": [
+        [
+          {
+            "node": "Tidy and drop repeats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tidy and drop repeats": {
+      "main": [
+        [
+          {
+            "node": "Only new leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only new leads": {
+      "main": [
+        [
+          {
+            "node": "Score lead (AI stand-in)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score lead (AI stand-in)": {
+      "main": [
+        [
+          {
+            "node": "Save lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save lead": {
+      "main": [
+        [
+          {
+            "node": "Write messages",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Started a trial?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write messages": {
+      "main": [
+        [
+          {
+            "node": "Not already written",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not already written": {
+      "main": [
+        [
+          {
+            "node": "Save to outbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Started a trial?": {
+      "main": [
+        [
+          {
+            "node": "Lead becomes customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead becomes customer": {
+      "main": [
+        [
+          {
+            "node": "Start onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Lagos",
+    "errorWorkflow": "practiceFailed01"
+  }
+}
